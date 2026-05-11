@@ -1,0 +1,157 @@
+import math
+
+
+class Figure:
+    def dimention(self): raise NotImplementedError
+
+    def perimetr(self): return None
+
+    def square(self): return None
+
+    def squareSurface(self): return None
+
+    def squareBase(self): return None
+
+    def height(self): return None
+
+    def volume(self): raise NotImplementedError
+
+
+# --- 2D ФІГУРИ ---
+
+class Triangle(Figure):
+    def __init__(self, a, b, c):
+        self.a, self.b, self.c = a, b, c
+
+    def dimention(self): return 2
+
+    def perimetr(self): return self.a + self.b + self.c
+
+    def square(self):
+        s = self.perimetr() / 2
+        # Перевірка на існування трикутника
+        val = s * (s - self.a) * (s - self.b) * (s - self.c)
+        return math.sqrt(max(0, val))
+
+    def volume(self): return self.square()
+
+
+class Rectangle(Figure):
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def dimention(self): return 2
+
+    def perimetr(self): return 2 * (self.a + self.b)
+
+    def square(self): return self.a * self.b
+
+    def volume(self): return self.square()
+
+
+class Circle(Figure):
+    def __init__(self, r):
+        self.r = r
+
+    def dimention(self): return 2
+
+    def perimetr(self): return 2 * math.pi * self.r
+
+    def square(self): return math.pi * self.r ** 2
+
+    def volume(self): return self.square()
+
+
+class Trapeze(Figure):
+    def __init__(self, a, b, c, d):
+        self.a, self.b, self.c, self.d = a, b, c, d
+
+    def dimention(self): return 2
+
+    def volume(self):
+        # Спрощена формула площі для довільної трапеції
+        if abs(self.a - self.b) == 0: return 0
+        h = math.sqrt(
+            max(0, self.c ** 2 - (((self.a - self.b) ** 2 + self.c ** 2 - self.d ** 2) / (2 * (self.a - self.b))) ** 2))
+        return ((self.a + self.b) / 2) * h
+
+
+class Parallelogram(Figure):
+    def __init__(self, a, b, h):
+        self.a, self.b, self.h = a, b, h
+
+    def dimention(self): return 2
+
+    def volume(self): return self.a * self.h
+
+
+# --- 3D ФІГУРИ (Спадкування) ---
+
+class Cone(Circle):
+    def __init__(self, r, h):
+        super().__init__(r)
+        self._h = h
+
+    def dimention(self): return 3
+
+    def squareBase(self): return super().square()
+
+    def volume(self): return (1 / 3) * self.squareBase() * self._h
+
+
+class Ball(Figure):
+    def __init__(self, r):
+        self.r = r
+
+    def dimention(self): return 3
+
+    def volume(self): return (4 / 3) * math.pi * self.r ** 3
+
+
+# --- ОБРОБКА ФАЙЛІВ ---
+
+def find_max_figure(filename):
+    mapping = {
+        'Triangle': (Triangle, 3),
+        'Rectangle': (Rectangle, 2),
+        'Trapeze': (Trapeze, 4),
+        'Parallelogram': (Parallelogram, 3),
+        'Circle': (Circle, 1),
+        'Ball': (Ball, 1),
+        'Cone': (Cone, 2)
+    }
+
+    max_fig = None
+    max_val = -1
+
+    try:
+        with open(filename, 'r') as f:
+            data = f.read().split()
+            i = 0
+            while i < len(data):
+                name = data[i]
+                if name in mapping:
+                    cls, num_params = mapping[name]
+                    try:
+                        params = [float(p) for p in data[i + 1: i + 1 + num_params]]
+                        obj = cls(*params)
+                        val = obj.volume()
+                        if val > max_val:
+                            max_val = val
+                            max_fig = (name, params, val)
+                        i += 1 + num_params
+                    except:
+                        i += 1
+                else:
+                    i += 1
+        return max_fig
+    except Exception as e:
+        print(f"Помилка при читанні {filename}: {e}")
+        return None
+
+
+# Виконання
+for fname in ['input01.txt', 'input02.txt', 'input03.txt']:
+    result = find_max_figure(fname)
+    if result:
+        print(f"Файл {fname}: Найбільша фігура {result[0]} з параметрами {result[1]}, міра = {result[2]:.2f}")
